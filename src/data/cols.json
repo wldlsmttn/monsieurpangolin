@@ -1,0 +1,114 @@
+[
+  {
+    "id": "alpe-dhuez",
+    "nom": "Alpe d'Huez",
+    "massif": "Alpes",
+    "distanceKm": 13.8,
+    "elevationM": 1071,
+    "penteMoyenne": 7.9,
+    "altitudeSommet": 1850,
+    "referencePro": {
+      "tempsSecondes": 2255,
+      "coureur": "Marco Pantani",
+      "annee": 1997
+    }
+  },
+  {
+    "id": "mont-ventoux",
+    "nom": "Mont Ventoux (Bédoin)",
+    "massif": "Provence",
+    "distanceKm": 21.5,
+    "elevationM": 1610,
+    "penteMoyenne": 7.5,
+    "altitudeSommet": 1910,
+    "referencePro": {
+      "tempsSecondes": 3351,
+      "coureur": "Iban Mayo",
+      "annee": 2004
+    }
+  },
+  {
+    "id": "col-du-tourmalet",
+    "nom": "Col du Tourmalet (Luz-Saint-Sauveur)",
+    "massif": "Pyrénées",
+    "distanceKm": 19.0,
+    "elevationM": 1404,
+    "penteMoyenne": 7.4,
+    "altitudeSommet": 2115,
+    "referencePro": {
+      "tempsSecondes": 2940,
+      "coureur": "Groupe maillot jaune",
+      "annee": 2019
+    }
+  },
+  {
+    "id": "col-du-galibier",
+    "nom": "Col du Galibier (Valloire)",
+    "massif": "Alpes",
+    "distanceKm": 17.7,
+    "elevationM": 1245,
+    "penteMoyenne": 7.0,
+    "altitudeSommet": 2642,
+    "referencePro": {
+      "tempsSecondes": 2640,
+      "coureur": "Peloton pro",
+      "annee": null
+    }
+  },
+  {
+    "id": "col-du-stelvio",
+    "nom": "Col du Stelvio (Prato)",
+    "massif": "Alpes italiennes",
+    "distanceKm": 24.3,
+    "elevationM": 1808,
+    "penteMoyenne": 7.4,
+    "altitudeSommet": 2758,
+    "referencePro": {
+      "tempsSecondes": 3900,
+      "coureur": "Peloton pro",
+      "annee": null
+    }
+  },
+  {
+    "id": "puy-de-dome",
+    "nom": "Puy de Dôme",
+    "massif": "Massif central",
+    "distanceKm": 13.3,
+    "elevationM": 1025,
+    "penteMoyenne": 7.7,
+    "altitudeSommet": 1415,
+    "referencePro": {
+      "tempsSecondes": 2100,
+      "coureur": "Peloton pro",
+      "annee": null
+    }
+  },
+  {
+    "id": "col-de-la-loze",
+    "nom": "Col de la Loze (Méribel)",
+    "massif": "Alpes",
+    "distanceKm": 21.5,
+    "elevationM": 1670,
+    "penteMoyenne": 7.8,
+    "altitudeSommet": 2304,
+    "referencePro": {
+      "tempsSecondes": 3480,
+      "coureur": "Peloton pro",
+      "annee": null
+    }
+  },
+  {
+    "id": "hautacam",
+    "nom": "Hautacam",
+    "massif": "Pyrénées",
+    "distanceKm": 13.6,
+    "elevationM": 1060,
+    "penteMoyenne": 7.8,
+    "altitudeSommet": 1520,
+    "referencePro": {
+      "tempsSecondes": 2195,
+      "coureur": "Jonas Vingegaard",
+      "annee": 2022
+    }
+  }
+]

@@ -1,0 +1,1227 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { SITE_CONFIG } from "@/config";
+import colsData from "@/data/cols.json";
+import {
+    buildShareText,
+    calculateClimb,
+    calculateProComparison,
+    formatDuration,
+    type ColData,
+} from "@/utils/climbCalculator";
+
+const cols = colsData as ColData[];
+const defaultCol = cols[0];
+const DEFAULT_RIDER_WEIGHT = 72;
+const DEFAULT_BIKE_WEIGHT = 8.5;
+const DEFAULT_POWER_WATTS = 220;
+
+const initialResult = calculateClimb({
+    distanceKm: defaultCol.distanceKm,
+    elevationM: defaultCol.elevationM,
+    riderWeightKg: DEFAULT_RIDER_WEIGHT,
+    bikeWeightKg: DEFAULT_BIKE_WEIGHT,
+    powerWatts: DEFAULT_POWER_WATTS,
+});
+
+const initialComparison = calculateProComparison(
+    initialResult.timeSeconds,
+    defaultCol.referencePro.tempsSecondes,
+    defaultCol.distanceKm,
+);
+
+const initialShareText = buildShareText(defaultCol, initialResult, DEFAULT_POWER_WATTS);
+const formatFr = (n: number, digits = 1) => n.toFixed(digits).replace(".", ",");
+const formatIntFr = (n: number) => Math.round(n).toLocaleString("fr-FR");
+---
+
+<Layout
+    title={`SIMULATEUR D'ASCENSION // ${SITE_CONFIG.title}`}
+    description="Estimez votre temps d'ascension sur 8 cols cyclistes mythiques (Alpe d'Huez, Mont Ventoux, Tourmalet, Galibier, Stelvio…) selon votre poids et votre puissance en watts ou W/kg."
+>
+    <div
+        id="climb-simulator"
+        class="max-w-6xl mx-auto w-full pt-2 sm:pt-4 md:pt-8 pb-16 sm:pb-20"
+        data-pagefind-body
+    >
+        <!-- Subtle vertical desktop watermark matching site editorial pages -->
+        <div
+            aria-hidden="true"
+            class="hidden md:flex fixed top-0 right-0 h-screen z-[-10] select-none pointer-events-none overflow-hidden items-center justify-center"
+        >
+            <span
+                class="font-bold text-black/[0.03] dark:text-white/[0.08] text-[8vh] sm:text-[10vh] lg:text-[18vh] leading-none whitespace-nowrap"
+                style="writing-mode: vertical-rl; text-orientation: mixed;"
+            >
+                Ascension
+            </span>
+        </div>
+
+        <!-- Editorial Left-Right Header -->
+        <header class="mb-8 sm:mb-10 md:mb-12 pb-5 border-b border-black/5 dark:border-white/5 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
+            <div class="shrink-0">
+                <div class="flex items-center gap-2 mb-2 sm:mb-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-black/40 dark:bg-white/40"></span>
+                    <span class="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-secondary-text">
+                        Outil cyclisme · W/kg
+                    </span>
+                </div>
+                <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal leading-tight tracking-tight text-primary-text">
+                    Simulateur d'ascension.
+                </h1>
+            </div>
+            <div class="max-w-md md:text-right flex flex-col md:items-end gap-2 pb-0.5">
+                <p class="text-[13px] sm:text-sm font-light leading-relaxed text-secondary-text dark:text-gray-400">
+                    Estimez votre temps de montée sur 8 cols mythiques selon votre rapport poids/puissance et comparez-vous aux références pro.
+                </p>
+                <div class="text-[10px] sm:text-[11px] font-mono text-secondary-text/70 dark:text-zinc-400 uppercase tracking-widest">
+                    // {cols.length} COLS MYTHIQUES · CALCUL PHYSIQUE
+                </div>
+            </div>
+        </header>
+
+        <!-- Section 01: Col Selector -->
+        <section aria-labelledby="section-cols-heading" class="mb-8 sm:mb-10">
+            <div class="flex items-baseline justify-between gap-4 mb-4 pb-2 border-b border-black/5 dark:border-white/10">
+                <h2 id="section-cols-heading" class="text-base sm:text-lg font-medium tracking-tight text-primary-text">
+                    Choisir un col
+                </h2>
+                <span class="font-mono text-[11px] text-secondary-text/70 tabular-nums uppercase tracking-widest">
+                    01 / 08 COLS
+                </span>
+            </div>
+
+            <div
+                id="cols-grid"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"
+                role="group"
+                aria-label="Sélection du col cycliste"
+            >
+                {
+                    cols.map((col, index) => (
+                        <button
+                            type="button"
+                            data-col-id={col.id}
+                            data-active={index === 0 ? "true" : "false"}
+                            aria-pressed={index === 0 ? "true" : "false"}
+                            class="col-card group text-left rounded-xl p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black dark:focus-visible:outline-white"
+                        >
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <span class="col-card-meta font-mono text-[10px] uppercase tracking-widest truncate">
+                                        {col.massif}
+                                    </span>
+                                    <span class="col-card-dot w-1.5 h-1.5 rounded-full shrink-0 transition-opacity duration-200" />
+                                </div>
+                                <div class="col-card-title text-sm sm:text-[15px] font-medium leading-snug tracking-tight">
+                                    {col.nom}
+                                </div>
+                            </div>
+
+                            <div class="col-card-stats pt-2.5 border-t grid grid-cols-3 gap-1.5 font-mono text-[11px] tabular-nums">
+                                <div>
+                                    <span class="block text-[9px] uppercase tracking-wider opacity-60">Dist.</span>
+                                    <span>{formatFr(col.distanceKm, 1)} km</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[9px] uppercase tracking-wider opacity-60">D+</span>
+                                    <span>{formatIntFr(col.elevationM)} m</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[9px] uppercase tracking-wider opacity-60">Pente</span>
+                                    <span>{formatFr(col.penteMoyenne, 1)} %</span>
+                                </div>
+                            </div>
+                        </button>
+                    ))
+                }
+            </div>
+        </section>
+
+        <!-- Main Workspace: Controls + Real-Time Results -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <!-- Section 02: Controls -->
+            <section
+                aria-labelledby="section-params-heading"
+                class="lg:col-span-5 rounded-2xl border border-black/[0.08] dark:border-white/[0.10] bg-white/80 dark:bg-white/[0.025] backdrop-blur-md p-5 sm:p-6 shadow-[0_2px_20px_rgba(0,0,0,0.03)] dark:shadow-none"
+            >
+                <div class="flex items-baseline justify-between gap-4 mb-6 pb-2.5 border-b border-black/5 dark:border-white/10">
+                    <h2 id="section-params-heading" class="text-base sm:text-lg font-medium tracking-tight text-primary-text">
+                        Vos paramètres
+                    </h2>
+                    <span
+                        id="total-mass-badge"
+                        class="font-mono text-[11px] text-secondary-text dark:text-zinc-400 tabular-nums"
+                    >
+                        Total : {formatFr(DEFAULT_RIDER_WEIGHT + DEFAULT_BIKE_WEIGHT, 1)} kg
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-6">
+                    <!-- Rider Weight -->
+                    <div class="control-group">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <label
+                                for="rider-weight-input"
+                                class="text-sm font-medium text-primary-text"
+                            >
+                                Poids du cycliste
+                            </label>
+                            <div class="flex items-center gap-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.04] px-2.5 py-1 focus-within:border-black/40 dark:focus-within:border-white/40 transition-colors">
+                                <input
+                                    id="rider-weight-input"
+                                    type="number"
+                                    min="45"
+                                    max="120"
+                                    step="0.5"
+                                    value={DEFAULT_RIDER_WEIGHT}
+                                    inputmode="decimal"
+                                    class="w-16 bg-transparent text-right font-mono text-sm font-medium tabular-nums text-primary-text focus:outline-none"
+                                />
+                                <span class="font-mono text-xs text-secondary-text select-none">kg</span>
+                            </div>
+                        </div>
+                        <input
+                            id="rider-weight-slider"
+                            type="range"
+                            min="45"
+                            max="120"
+                            step="0.5"
+                            value={DEFAULT_RIDER_WEIGHT}
+                            aria-label="Curseur du poids du cycliste en kilogrammes"
+                            class="sim-slider w-full"
+                        />
+                        <div class="flex justify-between font-mono text-[10px] text-secondary-text/70 mt-1 tabular-nums">
+                            <span>45 kg</span>
+                            <span>120 kg</span>
+                        </div>
+                    </div>
+
+                    <!-- Bike + Equipment Weight -->
+                    <div class="control-group">
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <label
+                                for="bike-weight-input"
+                                class="text-sm font-medium text-primary-text"
+                            >
+                                Vélo + équipement
+                            </label>
+                            <div class="flex items-center gap-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.04] px-2.5 py-1 focus-within:border-black/40 dark:focus-within:border-white/40 transition-colors">
+                                <input
+                                    id="bike-weight-input"
+                                    type="number"
+                                    min="6"
+                                    max="15"
+                                    step="0.1"
+                                    value={DEFAULT_BIKE_WEIGHT}
+                                    inputmode="decimal"
+                                    class="w-16 bg-transparent text-right font-mono text-sm font-medium tabular-nums text-primary-text focus:outline-none"
+                                />
+                                <span class="font-mono text-xs text-secondary-text select-none">kg</span>
+                            </div>
+                        </div>
+                        <input
+                            id="bike-weight-slider"
+                            type="range"
+                            min="6"
+                            max="15"
+                            step="0.1"
+                            value={DEFAULT_BIKE_WEIGHT}
+                            aria-label="Curseur du poids du vélo et de l'équipement en kilogrammes"
+                            class="sim-slider w-full"
+                        />
+                        <div class="flex justify-between font-mono text-[10px] text-secondary-text/70 mt-1 tabular-nums">
+                            <span>6 kg</span>
+                            <span>15 kg</span>
+                        </div>
+                    </div>
+
+                    <!-- Power / W/kg Toggle + Control -->
+                    <div class="control-group pt-2 border-t border-black/5 dark:border-white/10">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <label
+                                    for="power-input"
+                                    class="text-sm font-medium text-primary-text block"
+                                >
+                                    Puissance moyenne
+                                </label>
+                                <span
+                                    id="power-equivalent"
+                                    class="font-mono text-[11px] text-secondary-text tabular-nums"
+                                >
+                                    ≈ {formatFr(initialResult.wattsPerKg, 2)} W/kg
+                                </span>
+                            </div>
+
+                            <!-- Mode Toggle W / W/kg -->
+                            <div
+                                class="inline-flex rounded-lg border border-black/10 dark:border-white/15 p-0.5 bg-black/[0.03] dark:bg-white/[0.04]"
+                                role="group"
+                                aria-label="Unité de puissance"
+                            >
+                                <button
+                                    id="mode-watts-btn"
+                                    type="button"
+                                    data-power-mode="watts"
+                                    aria-pressed="true"
+                                    class="mode-btn px-2.5 py-1 rounded-md font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer"
+                                >
+                                    Watts
+                                </button>
+                                <button
+                                    id="mode-wkg-btn"
+                                    type="button"
+                                    data-power-mode="wkg"
+                                    aria-pressed="false"
+                                    class="mode-btn px-2.5 py-1 rounded-md font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer"
+                                >
+                                    W/kg
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <span
+                                id="rider-level-label"
+                                class="font-mono text-[11px] uppercase tracking-widest text-secondary-text/80 dark:text-zinc-400"
+                            >
+                                Cyclosportif
+                            </span>
+                            <div class="flex items-center gap-1.5 rounded-lg border border-black/10 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.04] px-2.5 py-1 focus-within:border-black/40 dark:focus-within:border-white/40 transition-colors">
+                                <input
+                                    id="power-input"
+                                    type="number"
+                                    min="100"
+                                    max="450"
+                                    step="1"
+                                    value={DEFAULT_POWER_WATTS}
+                                    inputmode="decimal"
+                                    class="w-16 bg-transparent text-right font-mono text-sm font-medium tabular-nums text-primary-text focus:outline-none"
+                                />
+                                <span
+                                    id="power-unit"
+                                    class="font-mono text-xs text-secondary-text select-none"
+                                >
+                                    W
+                                </span>
+                            </div>
+                        </div>
+
+                        <input
+                            id="power-slider"
+                            type="range"
+                            min="100"
+                            max="450"
+                            step="1"
+                            value={DEFAULT_POWER_WATTS}
+                            aria-label="Curseur de puissance moyenne"
+                            class="sim-slider w-full"
+                        />
+                        <div class="flex justify-between font-mono text-[10px] text-secondary-text/70 mt-1 tabular-nums">
+                            <span id="power-min-label">100 W</span>
+                            <span id="power-max-label">450 W</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Discreet Physics Model Details -->
+                <details class="mt-6 pt-4 border-t border-black/5 dark:border-white/10 group">
+                    <summary class="cursor-pointer list-none flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-secondary-text/80 hover:text-primary-text transition-colors select-none">
+                        <span>Hypothèses du modèle physique</span>
+                        <span class="transition-transform duration-200 group-open:rotate-45 text-sm leading-none">+</span>
+                    </summary>
+                    <p class="mt-3 text-xs leading-relaxed text-secondary-text dark:text-zinc-400 font-light">
+                        Résolution numérique de l'équilibre des puissances à la roue : rendement de transmission de <span class="font-mono">97 %</span>, gravité <span class="font-mono">9,81 m/s²</span>, résistance au roulement <span class="font-mono">Crr = 0,004</span>, traînée aérodynamique en altitude (<span class="font-mono">ρ = 1,15 kg/m³</span>, <span class="font-mono">CdA = 0,32 m²</span>), vent nul.
+                    </p>
+                </details>
+            </section>
+
+            <!-- Section 03: Live Results & Pro Comparison -->
+            <section
+                aria-labelledby="section-results-heading"
+                class="lg:col-span-7 rounded-2xl border border-black/[0.08] dark:border-white/[0.10] bg-white/85 dark:bg-white/[0.03] backdrop-blur-md p-5 sm:p-7 shadow-[0_2px_24px_rgba(0,0,0,0.035)] dark:shadow-none flex flex-col gap-6"
+            >
+                <!-- Selected Col Header -->
+                <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-black/5 dark:border-white/10">
+                    <div>
+                        <div class="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-secondary-text mb-1">
+                            <span id="selected-col-massif">{defaultCol.massif}</span>
+                            <span aria-hidden="true">·</span>
+                            <span id="selected-col-altitude">Sommet {formatIntFr(defaultCol.altitudeSommet)} m</span>
+                        </div>
+                        <h2 id="section-results-heading" class="text-xl sm:text-2xl font-medium tracking-tight text-primary-text">
+                            <span id="selected-col-name">{defaultCol.nom}</span>
+                        </h2>
+                    </div>
+                    <div
+                        id="selected-col-specs"
+                        class="font-mono text-xs text-secondary-text dark:text-zinc-400 tabular-nums sm:text-right pt-0.5"
+                    >
+                        {formatFr(defaultCol.distanceKm, 1)} km · {formatIntFr(defaultCol.elevationM)} m D+ · {formatFr(defaultCol.penteMoyenne, 1)} %
+                    </div>
+                </div>
+
+                <!-- Hero Estimated Time -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <span class="block font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-secondary-text mb-1.5">
+                            Temps d'ascension estimé
+                        </span>
+                        <output
+                            id="result-time"
+                            for="rider-weight-input bike-weight-input power-input"
+                            class="block font-mono text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight tabular-nums text-primary-text leading-none"
+                        >
+                            {initialResult.formattedTime}
+                        </output>
+                    </div>
+                    <div class="flex sm:flex-col items-baseline sm:items-end gap-2 sm:gap-0.5">
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-secondary-text">
+                            Écart réf. pro
+                        </span>
+                        <span
+                            id="result-delta-badge"
+                            class="font-mono text-lg sm:text-xl font-medium tabular-nums text-primary-text"
+                        >
+                            {initialComparison.formattedDelta}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 3 KPIs Strip -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-4 py-4 border-y border-black/5 dark:border-white/10">
+                    <div>
+                        <span class="block font-mono text-[10px] uppercase tracking-widest text-secondary-text mb-1">
+                            Vitesse moy.
+                        </span>
+                        <div class="font-mono text-base sm:text-xl font-medium tabular-nums text-primary-text">
+                            <span id="result-speed">{formatFr(initialResult.avgSpeedKmh, 1)}</span>
+                            <span class="text-xs font-normal text-secondary-text ml-0.5">km/h</span>
+                        </div>
+                    </div>
+                    <div class="border-l border-black/5 dark:border-white/10 pl-3 sm:pl-4">
+                        <span class="block font-mono text-[10px] uppercase tracking-widest text-secondary-text mb-1">
+                            VAM
+                        </span>
+                        <div class="font-mono text-base sm:text-xl font-medium tabular-nums text-primary-text">
+                            <span id="result-vam">{formatIntFr(initialResult.vam)}</span>
+                            <span class="text-xs font-normal text-secondary-text ml-0.5">m/h</span>
+                        </div>
+                    </div>
+                    <div class="border-l border-black/5 dark:border-white/10 pl-3 sm:pl-4">
+                        <span class="block font-mono text-[10px] uppercase tracking-widest text-secondary-text mb-1">
+                            Puissance
+                        </span>
+                        <div class="font-mono text-base sm:text-xl font-medium tabular-nums text-primary-text">
+                            <span id="result-wkg">{formatFr(initialResult.wattsPerKg, 2)}</span>
+                            <span class="text-xs font-normal text-secondary-text ml-0.5">W/kg</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pro Comparison Visual Progress Bar -->
+                <div class="flex flex-col gap-3">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <div class="text-xs sm:text-[13px] text-secondary-text dark:text-zinc-300">
+                            <span class="font-mono text-[10px] uppercase tracking-widest text-secondary-text/80 mr-1.5">
+                                Référence
+                            </span>
+                            <strong id="pro-ref-name" class="font-medium text-primary-text">
+                                {defaultCol.referencePro.coureur}
+                                {defaultCol.referencePro.annee ? ` (${defaultCol.referencePro.annee})` : ""}
+                            </strong>
+                        </div>
+                        <span
+                            id="pro-ref-time"
+                            class="font-mono text-xs sm:text-sm font-medium tabular-nums text-primary-text"
+                        >
+                            {formatDuration(defaultCol.referencePro.tempsSecondes)}
+                        </span>
+                    </div>
+
+                    <!-- Headline Distance Status -->
+                    <div class="rounded-xl bg-black/[0.025] dark:bg-white/[0.035] border border-black/[0.06] dark:border-white/[0.08] p-4">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                            <span
+                                id="pro-distance-headline"
+                                class="text-sm sm:text-[15px] font-medium text-primary-text tabular-nums"
+                            >
+                                À {formatFr(initialComparison.remainingDistanceKm, 1)} km du sommet
+                            </span>
+                            <span
+                                id="pro-progress-pct"
+                                class="font-mono text-xs tabular-nums text-secondary-text"
+                            >
+                                {Math.round(initialComparison.userProgressPct)} % parcourus
+                            </span>
+                        </div>
+
+                        <!-- Progress Track -->
+                        <div
+                            class="relative h-3 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.12] overflow-hidden"
+                            role="progressbar"
+                            aria-label="Avancement sur le col au moment où la référence pro franchit le sommet"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            aria-valuenow={Math.round(initialComparison.userProgressPct)}
+                            id="pro-progress-bar"
+                        >
+                            <div
+                                id="pro-progress-fill"
+                                class="h-full rounded-full bg-black dark:bg-white transition-all duration-300 ease-out"
+                                style={`width: ${initialComparison.userProgressPct.toFixed(1)}%`}
+                            />
+                        </div>
+
+                        <div class="flex items-center justify-between font-mono text-[10px] text-secondary-text/80 mt-2 tabular-nums">
+                            <span>Pied · 0 km</span>
+                            <span id="pro-progress-caption">
+                                Vous : {formatFr(initialComparison.userDistanceAtProFinishKm, 1)} km
+                            </span>
+                            <span id="pro-summit-km">
+                                Sommet · {formatFr(defaultCol.distanceKm, 1)} km
+                            </span>
+                        </div>
+
+                        <p
+                            id="pro-comparison-detail"
+                            class="mt-2.5 text-xs font-light text-secondary-text dark:text-zinc-400 leading-relaxed"
+                        >
+                            Au moment où {defaultCol.referencePro.coureur} franchit le sommet, il vous reste {formatFr(initialComparison.remainingDistanceKm, 1)} km à gravir.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Copy Result Action -->
+                <div class="pt-2 flex flex-col gap-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <button
+                            id="copy-result-btn"
+                            type="button"
+                            class="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium bg-black text-white dark:bg-white dark:text-black hover:opacity-85 active:scale-[0.99] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black dark:focus-visible:outline-white"
+                        >
+                            <svg
+                                id="copy-icon"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                            </svg>
+                            <svg
+                                id="check-icon"
+                                class="hidden"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M20 6 9 17l-5-5"></path>
+                            </svg>
+                            <span id="copy-btn-label">Copier mon résultat</span>
+                        </button>
+
+                        <span
+                            id="copy-status"
+                            role="status"
+                            aria-live="polite"
+                            class="font-mono text-[11px] uppercase tracking-widest text-secondary-text/80 sm:text-right"
+                        >
+                            Prêt à partager
+                        </span>
+                    </div>
+
+                    <p
+                        id="share-preview"
+                        class="text-xs font-mono text-secondary-text/80 dark:text-zinc-400 bg-black/[0.02] dark:bg-white/[0.025] border border-black/[0.05] dark:border-white/[0.06] rounded-lg px-3 py-2 leading-relaxed select-all"
+                    >
+                        {initialShareText}
+                    </p>
+                </div>
+            </section>
+        </div>
+    </div>
+</Layout>
+
+<style>
+    /* Col selector card states */
+    .col-card {
+        background-color: rgba(255, 255, 255, 0.72);
+        border-color: rgba(0, 0, 0, 0.08);
+        color: var(--color-primary-text);
+    }
+
+    :global(.dark) .col-card {
+        background-color: rgba(255, 255, 255, 0.025);
+        border-color: rgba(255, 255, 255, 0.09);
+        color: var(--color-primary-text-dark);
+    }
+
+    .col-card-meta {
+        color: var(--color-secondary-text);
+    }
+
+    :global(.dark) .col-card-meta {
+        color: var(--color-secondary-text-dark);
+    }
+
+    .col-card-stats {
+        border-color: rgba(0, 0, 0, 0.06);
+        color: var(--color-secondary-text);
+    }
+
+    :global(.dark) .col-card-stats {
+        border-color: rgba(255, 255, 255, 0.08);
+        color: var(--color-secondary-text-dark);
+    }
+
+    .col-card-dot {
+        background-color: currentColor;
+        opacity: 0;
+    }
+
+    @media (hover: hover) {
+        .col-card:hover {
+            border-color: rgba(0, 0, 0, 0.25);
+            background-color: rgba(255, 255, 255, 0.95);
+            transform: translateY(-1px);
+        }
+
+        :global(.dark) .col-card:hover {
+            border-color: rgba(255, 255, 255, 0.25);
+            background-color: rgba(255, 255, 255, 0.055);
+        }
+    }
+
+    .col-card[data-active="true"] {
+        background-color: #0a0a0a;
+        border-color: #0a0a0a;
+        color: #f5f5f5;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    .col-card[data-active="true"] .col-card-meta,
+    .col-card[data-active="true"] .col-card-stats {
+        color: rgba(245, 245, 245, 0.78);
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .col-card[data-active="true"] .col-card-dot {
+        opacity: 1;
+    }
+
+    :global(.dark) .col-card[data-active="true"] {
+        background-color: #f5f5f5;
+        border-color: #f5f5f5;
+        color: #0a0a0a;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    :global(.dark) .col-card[data-active="true"] .col-card-meta,
+    :global(.dark) .col-card[data-active="true"] .col-card-stats {
+        color: rgba(10, 10, 10, 0.72);
+        border-color: rgba(10, 10, 10, 0.14);
+    }
+
+    /* Power mode toggle buttons */
+    .mode-btn {
+        color: var(--color-secondary-text);
+    }
+
+    :global(.dark) .mode-btn {
+        color: var(--color-secondary-text-dark);
+    }
+
+    .mode-btn[aria-pressed="true"] {
+        background-color: #0a0a0a;
+        color: #ffffff;
+    }
+
+    :global(.dark) .mode-btn[aria-pressed="true"] {
+        background-color: #f5f5f5;
+        color: #0a0a0a;
+    }
+
+    /* Custom minimalist range sliders */
+    .sim-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 4px;
+        border-radius: 9999px;
+        background: linear-gradient(
+            to right,
+            var(--slider-fill, #0a0a0a) 0%,
+            var(--slider-fill, #0a0a0a) var(--range-progress, 35%),
+            var(--slider-track, rgba(0, 0, 0, 0.12)) var(--range-progress, 35%),
+            var(--slider-track, rgba(0, 0, 0, 0.12)) 100%
+        );
+        outline: none;
+        cursor: pointer;
+    }
+
+    :global(.dark) .sim-slider {
+        --slider-fill: #f5f5f5;
+        --slider-track: rgba(255, 255, 255, 0.16);
+    }
+
+    .sim-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: #0a0a0a;
+        border: 2px solid #fafafa;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+        transition: transform 0.15s ease;
+    }
+
+    .sim-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.12);
+    }
+
+    :global(.dark) .sim-slider::-webkit-slider-thumb {
+        background: #f5f5f5;
+        border-color: #0a0a0a;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    .sim-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: #0a0a0a;
+        border: 2px solid #fafafa;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+        transition: transform 0.15s ease;
+    }
+
+    :global(.dark) .sim-slider::-moz-range-thumb {
+        background: #f5f5f5;
+        border-color: #0a0a0a;
+    }
+
+    .sim-slider:focus-visible::-webkit-slider-thumb {
+        outline: 2px solid #0a0a0a;
+        outline-offset: 2px;
+    }
+
+    :global(.dark) .sim-slider:focus-visible::-webkit-slider-thumb {
+        outline-color: #f5f5f5;
+    }
+</style>
+
+<script>
+    import colsData from "@/data/cols.json";
+    import {
+        buildShareText,
+        calculateClimb,
+        calculateProComparison,
+        formatDuration,
+        type ColData,
+    } from "@/utils/climbCalculator";
+
+    type PowerMode = "watts" | "wkg";
+
+    const LIMITS = {
+        riderWeight: { min: 45, max: 120, step: 0.5 },
+        bikeWeight: { min: 6, max: 15, step: 0.1 },
+        watts: { min: 100, max: 450, step: 1 },
+        wkg: { min: 1.5, max: 6.5, step: 0.05 },
+    } as const;
+
+    const cols = colsData as ColData[];
+
+    function clamp(value: number, min: number, max: number): number {
+        return Math.min(max, Math.max(min, value));
+    }
+
+    function formatFr(n: number, digits = 1): string {
+        return n.toFixed(digits).replace(".", ",");
+    }
+
+    function formatIntFr(n: number): string {
+        return Math.round(n).toLocaleString("fr-FR");
+    }
+
+    function getRiderLevelLabel(wkg: number): string {
+        if (wkg < 2.5) return "Cyclotouriste";
+        if (wkg < 3.5) return "Cyclosportif";
+        if (wkg < 4.3) return "Bon grimpeur";
+        if (wkg < 5.0) return "Compétiteur";
+        if (wkg < 5.8) return "Élite / Continental";
+        return "Niveau WorldTour";
+    }
+
+    function updateSliderFill(slider: HTMLInputElement): void {
+        const min = Number(slider.min);
+        const max = Number(slider.max);
+        const val = Number(slider.value);
+        const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        slider.style.setProperty("--range-progress", `${clamp(pct, 0, 100)}%`);
+    }
+
+    function initClimbSimulator(): void {
+        const root = document.getElementById("climb-simulator");
+        if (!root || root.dataset.initialized === "true") return;
+        root.dataset.initialized = "true";
+
+        const colButtons = Array.from(
+            root.querySelectorAll<HTMLButtonElement>(".col-card[data-col-id]"),
+        );
+
+        const riderWeightInput = document.getElementById("rider-weight-input") as HTMLInputElement | null;
+        const riderWeightSlider = document.getElementById("rider-weight-slider") as HTMLInputElement | null;
+        const bikeWeightInput = document.getElementById("bike-weight-input") as HTMLInputElement | null;
+        const bikeWeightSlider = document.getElementById("bike-weight-slider") as HTMLInputElement | null;
+        const powerInput = document.getElementById("power-input") as HTMLInputElement | null;
+        const powerSlider = document.getElementById("power-slider") as HTMLInputElement | null;
+        const modeWattsBtn = document.getElementById("mode-watts-btn") as HTMLButtonElement | null;
+        const modeWkgBtn = document.getElementById("mode-wkg-btn") as HTMLButtonElement | null;
+
+        const powerUnitEl = document.getElementById("power-unit");
+        const powerMinLabelEl = document.getElementById("power-min-label");
+        const powerMaxLabelEl = document.getElementById("power-max-label");
+        const powerEquivalentEl = document.getElementById("power-equivalent");
+        const riderLevelEl = document.getElementById("rider-level-label");
+        const totalMassBadgeEl = document.getElementById("total-mass-badge");
+
+        const selectedColMassifEl = document.getElementById("selected-col-massif");
+        const selectedColAltitudeEl = document.getElementById("selected-col-altitude");
+        const selectedColNameEl = document.getElementById("selected-col-name");
+        const selectedColSpecsEl = document.getElementById("selected-col-specs");
+
+        const resultTimeEl = document.getElementById("result-time");
+        const resultDeltaBadgeEl = document.getElementById("result-delta-badge");
+        const resultSpeedEl = document.getElementById("result-speed");
+        const resultVamEl = document.getElementById("result-vam");
+        const resultWkgEl = document.getElementById("result-wkg");
+
+        const proRefNameEl = document.getElementById("pro-ref-name");
+        const proRefTimeEl = document.getElementById("pro-ref-time");
+        const proDistanceHeadlineEl = document.getElementById("pro-distance-headline");
+        const proProgressPctEl = document.getElementById("pro-progress-pct");
+        const proProgressBarEl = document.getElementById("pro-progress-bar");
+        const proProgressFillEl = document.getElementById("pro-progress-fill");
+        const proProgressCaptionEl = document.getElementById("pro-progress-caption");
+        const proSummitKmEl = document.getElementById("pro-summit-km");
+        const proComparisonDetailEl = document.getElementById("pro-comparison-detail");
+
+        const copyBtn = document.getElementById("copy-result-btn") as HTMLButtonElement | null;
+        const copyIcon = document.getElementById("copy-icon");
+        const checkIcon = document.getElementById("check-icon");
+        const copyBtnLabel = document.getElementById("copy-btn-label");
+        const copyStatusEl = document.getElementById("copy-status");
+        const sharePreviewEl = document.getElementById("share-preview");
+
+        if (
+            !riderWeightInput ||
+            !riderWeightSlider ||
+            !bikeWeightInput ||
+            !bikeWeightSlider ||
+            !powerInput ||
+            !powerSlider ||
+            !modeWattsBtn ||
+            !modeWkgBtn
+        ) {
+            return;
+        }
+
+        const state = {
+            colId: cols[0].id,
+            riderWeightKg: 72,
+            bikeWeightKg: 8.5,
+            powerMode: "watts" as PowerMode,
+            powerWatts: 220,
+            targetWkg: Number((220 / 72).toFixed(2)),
+            shareText: "",
+        };
+
+        let copyResetTimer: number | undefined;
+
+        function getActiveCol(): ColData {
+            return cols.find((c) => c.id === state.colId) ?? cols[0];
+        }
+
+        function getEffectivePowerWatts(): number {
+            if (state.powerMode === "wkg") {
+                return state.targetWkg * state.riderWeightKg;
+            }
+            return state.powerWatts;
+        }
+
+        function syncPowerControlsForMode(): void {
+            if (!powerInput || !powerSlider || !modeWattsBtn || !modeWkgBtn) return;
+
+            const isWkg = state.powerMode === "wkg";
+            modeWattsBtn.setAttribute("aria-pressed", String(!isWkg));
+            modeWkgBtn.setAttribute("aria-pressed", String(isWkg));
+
+            if (isWkg) {
+                powerInput.min = String(LIMITS.wkg.min);
+                powerInput.max = String(LIMITS.wkg.max);
+                powerInput.step = String(LIMITS.wkg.step);
+                powerSlider.min = String(LIMITS.wkg.min);
+                powerSlider.max = String(LIMITS.wkg.max);
+                powerSlider.step = String(LIMITS.wkg.step);
+                const val = state.targetWkg.toFixed(2);
+                powerInput.value = val;
+                powerSlider.value = val;
+                if (powerUnitEl) powerUnitEl.textContent = "W/kg";
+                if (powerMinLabelEl) powerMinLabelEl.textContent = "1,5 W/kg";
+                if (powerMaxLabelEl) powerMaxLabelEl.textContent = "6,5 W/kg";
+            } else {
+                powerInput.min = String(LIMITS.watts.min);
+                powerInput.max = String(LIMITS.watts.max);
+                powerInput.step = String(LIMITS.watts.step);
+                powerSlider.min = String(LIMITS.watts.min);
+                powerSlider.max = String(LIMITS.watts.max);
+                powerSlider.step = String(LIMITS.watts.step);
+                const val = String(Math.round(state.powerWatts));
+                powerInput.value = val;
+                powerSlider.value = val;
+                if (powerUnitEl) powerUnitEl.textContent = "W";
+                if (powerMinLabelEl) powerMinLabelEl.textContent = "100 W";
+                if (powerMaxLabelEl) powerMaxLabelEl.textContent = "450 W";
+            }
+
+            updateSliderFill(powerSlider);
+        }
+
+        function render(): void {
+            const col = getActiveCol();
+            const powerWatts = getEffectivePowerWatts();
+            const result = calculateClimb({
+                distanceKm: col.distanceKm,
+                elevationM: col.elevationM,
+                riderWeightKg: state.riderWeightKg,
+                bikeWeightKg: state.bikeWeightKg,
+                powerWatts,
+            });
+
+            const comparison = calculateProComparison(
+                result.timeSeconds,
+                col.referencePro.tempsSecondes,
+                col.distanceKm,
+            );
+
+            // Col cards active state
+            for (const btn of colButtons) {
+                const isActive = btn.dataset.colId === col.id;
+                btn.dataset.active = String(isActive);
+                btn.setAttribute("aria-pressed", String(isActive));
+            }
+
+            // Secondary control indicators
+            if (totalMassBadgeEl) {
+                totalMassBadgeEl.textContent = `Total : ${formatFr(state.riderWeightKg + state.bikeWeightKg, 1)} kg`;
+            }
+            if (powerEquivalentEl) {
+                powerEquivalentEl.textContent =
+                    state.powerMode === "watts"
+                        ? `≈ ${formatFr(result.wattsPerKg, 2)} W/kg`
+                        : `≈ ${Math.round(powerWatts)} W`;
+            }
+            if (riderLevelEl) {
+                riderLevelEl.textContent = getRiderLevelLabel(result.wattsPerKg);
+            }
+
+            // Selected col header
+            if (selectedColMassifEl) selectedColMassifEl.textContent = col.massif;
+            if (selectedColAltitudeEl) {
+                selectedColAltitudeEl.textContent = `Sommet ${formatIntFr(col.altitudeSommet)} m`;
+            }
+            if (selectedColNameEl) selectedColNameEl.textContent = col.nom;
+            if (selectedColSpecsEl) {
+                selectedColSpecsEl.textContent = `${formatFr(col.distanceKm, 1)} km · ${formatIntFr(col.elevationM)} m D+ · ${formatFr(col.penteMoyenne, 1)} %`;
+            }
+
+            // Main metrics
+            if (resultTimeEl) resultTimeEl.textContent = result.formattedTime;
+            if (resultDeltaBadgeEl) {
+                resultDeltaBadgeEl.textContent = comparison.formattedDelta;
+                resultDeltaBadgeEl.classList.toggle("text-emerald-600", comparison.isFasterThanPro);
+                resultDeltaBadgeEl.classList.toggle("dark:text-emerald-400", comparison.isFasterThanPro);
+                resultDeltaBadgeEl.classList.toggle("text-primary-text", !comparison.isFasterThanPro);
+            }
+            if (resultSpeedEl) resultSpeedEl.textContent = formatFr(result.avgSpeedKmh, 1);
+            if (resultVamEl) resultVamEl.textContent = formatIntFr(result.vam);
+            if (resultWkgEl) resultWkgEl.textContent = formatFr(result.wattsPerKg, 2);
+
+            // Pro comparison block
+            const proNameWithYear = col.referencePro.annee
+                ? `${col.referencePro.coureur} (${col.referencePro.annee})`
+                : col.referencePro.coureur;
+            if (proRefNameEl) proRefNameEl.textContent = proNameWithYear;
+            if (proRefTimeEl) {
+                proRefTimeEl.textContent = formatDuration(col.referencePro.tempsSecondes);
+            }
+            if (proSummitKmEl) {
+                proSummitKmEl.textContent = `Sommet · ${formatFr(col.distanceKm, 1)} km`;
+            }
+
+            const roundedPct = Math.round(comparison.userProgressPct);
+            if (proProgressFillEl) {
+                proProgressFillEl.style.width = `${comparison.userProgressPct.toFixed(1)}%`;
+            }
+            if (proProgressBarEl) {
+                proProgressBarEl.setAttribute("aria-valuenow", String(roundedPct));
+            }
+
+            if (comparison.isEqualToPro) {
+                if (proDistanceHeadlineEl) proDistanceHeadlineEl.textContent = "Au sommet en même temps";
+                if (proProgressPctEl) proProgressPctEl.textContent = "100 % parcourus";
+                if (proProgressCaptionEl) {
+                    proProgressCaptionEl.textContent = `Vous : ${formatFr(col.distanceKm, 1)} km`;
+                }
+                if (proComparisonDetailEl) {
+                    proComparisonDetailEl.textContent = `Vous franchissez la ligne exactement dans le temps de ${col.referencePro.coureur}.`;
+                }
+            } else if (comparison.isFasterThanPro) {
+                if (proDistanceHeadlineEl) {
+                    proDistanceHeadlineEl.textContent = `Sommet franchi · ${formatFr(comparison.leadDistanceKm, 1)} km d'avance`;
+                }
+                if (proProgressPctEl) proProgressPctEl.textContent = "100 % · Devant le pro";
+                if (proProgressCaptionEl) {
+                    proProgressCaptionEl.textContent = `Vous : sommet atteint`;
+                }
+                if (proComparisonDetailEl) {
+                    proComparisonDetailEl.textContent = `Vous terminez l'ascension avec ${formatFr(comparison.leadDistanceKm, 1)} km d'avance sur ${col.referencePro.coureur}.`;
+                }
+            } else {
+                if (proDistanceHeadlineEl) {
+                    proDistanceHeadlineEl.textContent = `À ${formatFr(comparison.remainingDistanceKm, 1)} km du sommet`;
+                }
+                if (proProgressPctEl) proProgressPctEl.textContent = `${roundedPct} % parcourus`;
+                if (proProgressCaptionEl) {
+                    proProgressCaptionEl.textContent = `Vous : ${formatFr(comparison.userDistanceAtProFinishKm, 1)} km`;
+                }
+                if (proComparisonDetailEl) {
+                    proComparisonDetailEl.textContent = `Au moment où ${col.referencePro.coureur} franchit le sommet, il vous reste ${formatFr(comparison.remainingDistanceKm, 1)} km à gravir.`;
+                }
+            }
+
+            // Share text
+            state.shareText = buildShareText(col, result, powerWatts);
+            if (sharePreviewEl) sharePreviewEl.textContent = state.shareText;
+
+            // Update slider track fills
+            if (riderWeightSlider) updateSliderFill(riderWeightSlider);
+            if (bikeWeightSlider) updateSliderFill(bikeWeightSlider);
+            if (powerSlider) updateSliderFill(powerSlider);
+        }
+
+        // Col selector listeners
+        for (const btn of colButtons) {
+            btn.addEventListener("click", () => {
+                const id = btn.dataset.colId;
+                if (!id || id === state.colId) return;
+                state.colId = id;
+                render();
+            });
+        }
+
+        // Rider weight sync
+        riderWeightSlider.addEventListener("input", () => {
+            const val = clamp(Number(riderWeightSlider.value), LIMITS.riderWeight.min, LIMITS.riderWeight.max);
+            state.riderWeightKg = val;
+            riderWeightInput.value = String(val);
+            render();
+        });
+
+        riderWeightInput.addEventListener("input", () => {
+            const parsed = Number(riderWeightInput.value);
+            if (Number.isNaN(parsed) || parsed <= 0) return;
+            const clamped = clamp(parsed, LIMITS.riderWeight.min, LIMITS.riderWeight.max);
+            state.riderWeightKg = clamped;
+            riderWeightSlider.value = String(clamped);
+            render();
+        });
+
+        riderWeightInput.addEventListener("change", () => {
+            const parsed = Number(riderWeightInput.value);
+            const clamped = Number.isNaN(parsed)
+                ? state.riderWeightKg
+                : clamp(parsed, LIMITS.riderWeight.min, LIMITS.riderWeight.max);
+            state.riderWeightKg = clamped;
+            riderWeightInput.value = String(clamped);
+            riderWeightSlider.value = String(clamped);
+            render();
+        });
+
+        // Bike weight sync
+        bikeWeightSlider.addEventListener("input", () => {
+            const val = clamp(Number(bikeWeightSlider.value), LIMITS.bikeWeight.min, LIMITS.bikeWeight.max);
+            state.bikeWeightKg = val;
+            bikeWeightInput.value = String(val);
+            render();
+        });
+
+        bikeWeightInput.addEventListener("input", () => {
+            const parsed = Number(bikeWeightInput.value);
+            if (Number.isNaN(parsed) || parsed < 0) return;
+            const clamped = clamp(parsed, LIMITS.bikeWeight.min, LIMITS.bikeWeight.max);
+            state.bikeWeightKg = clamped;
+            bikeWeightSlider.value = String(clamped);
+            render();
+        });
+
+        bikeWeightInput.addEventListener("change", () => {
+            const parsed = Number(bikeWeightInput.value);
+            const clamped = Number.isNaN(parsed)
+                ? state.bikeWeightKg
+                : clamp(parsed, LIMITS.bikeWeight.min, LIMITS.bikeWeight.max);
+            state.bikeWeightKg = clamped;
+            bikeWeightInput.value = String(clamped);
+            bikeWeightSlider.value = String(clamped);
+            render();
+        });
+
+        // Power / Wkg sync
+        powerSlider.addEventListener("input", () => {
+            const val = Number(powerSlider.value);
+            if (state.powerMode === "wkg") {
+                state.targetWkg = clamp(val, LIMITS.wkg.min, LIMITS.wkg.max);
+                powerInput.value = state.targetWkg.toFixed(2);
+            } else {
+                state.powerWatts = clamp(val, LIMITS.watts.min, LIMITS.watts.max);
+                powerInput.value = String(Math.round(state.powerWatts));
+            }
+            render();
+        });
+
+        powerInput.addEventListener("input", () => {
+            const parsed = Number(powerInput.value);
+            if (Number.isNaN(parsed) || parsed <= 0) return;
+            if (state.powerMode === "wkg") {
+                state.targetWkg = clamp(parsed, LIMITS.wkg.min, LIMITS.wkg.max);
+                powerSlider.value = String(state.targetWkg);
+            } else {
+                state.powerWatts = clamp(parsed, LIMITS.watts.min, LIMITS.watts.max);
+                powerSlider.value = String(state.powerWatts);
+            }
+            render();
+        });
+
+        powerInput.addEventListener("change", () => {
+            const parsed = Number(powerInput.value);
+            if (state.powerMode === "wkg") {
+                const clamped = Number.isNaN(parsed)
+                    ? state.targetWkg
+                    : clamp(parsed, LIMITS.wkg.min, LIMITS.wkg.max);
+                state.targetWkg = Number(clamped.toFixed(2));
+                powerInput.value = state.targetWkg.toFixed(2);
+                powerSlider.value = String(state.targetWkg);
+            } else {
+                const clamped = Number.isNaN(parsed)
+                    ? state.powerWatts
+                    : clamp(parsed, LIMITS.watts.min, LIMITS.watts.max);
+                state.powerWatts = Math.round(clamped);
+                powerInput.value = String(state.powerWatts);
+                powerSlider.value = String(state.powerWatts);
+            }
+            render();
+        });
+
+        // Mode toggle W <-> W/kg
+        function setPowerMode(nextMode: PowerMode): void {
+            if (state.powerMode === nextMode) return;
+            if (nextMode === "wkg") {
+                state.targetWkg = Number(
+                    clamp(state.powerWatts / state.riderWeightKg, LIMITS.wkg.min, LIMITS.wkg.max).toFixed(2),
+                );
+            } else {
+                state.powerWatts = Math.round(
+                    clamp(state.targetWkg * state.riderWeightKg, LIMITS.watts.min, LIMITS.watts.max),
+                );
+            }
+            state.powerMode = nextMode;
+            syncPowerControlsForMode();
+            render();
+        }
+
+        modeWattsBtn.addEventListener("click", () => setPowerMode("watts"));
+        modeWkgBtn.addEventListener("click", () => setPowerMode("wkg"));
+
+        // Copy result button with clipboard API + fallback
+        async function copyShareText(): Promise<void> {
+            const text = state.shareText;
+            if (!text) return;
+
+            let copied = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                }
+            } catch {
+                copied = false;
+            }
+
+            if (!copied) {
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    const execCommand = Reflect.get(document, "execCommand") as
+                        | ((commandId: string) => boolean)
+                        | undefined;
+                    copied = typeof execCommand === "function" ? execCommand.call(document, "copy") : false;
+                } catch {
+                    copied = false;
+                }
+                document.body.removeChild(textarea);
+            }
+
+            if (copied) {
+                copyIcon?.classList.add("hidden");
+                checkIcon?.classList.remove("hidden");
+                if (copyBtnLabel) copyBtnLabel.textContent = "Copié !";
+                if (copyStatusEl) copyStatusEl.textContent = "Texte copié dans le presse-papiers";
+
+                window.clearTimeout(copyResetTimer);
+                copyResetTimer = window.setTimeout(() => {
+                    copyIcon?.classList.remove("hidden");
+                    checkIcon?.classList.add("hidden");
+                    if (copyBtnLabel) copyBtnLabel.textContent = "Copier mon résultat";
+                    if (copyStatusEl) copyStatusEl.textContent = "Prêt à partager";
+                }, 2500);
+            } else if (copyStatusEl) {
+                copyStatusEl.textContent = "Sélectionnez le texte ci-dessous pour copier";
+            }
+        }
+
+        copyBtn?.addEventListener("click", () => {
+            void copyShareText();
+        });
+
+        // Initial render & slider fills
+        syncPowerControlsForMode();
+        render();
+    }
+
+    // Compatible with both initial load and Astro ClientRouter View Transitions
+    document.addEventListener("astro:page-load", initClimbSimulator);
+    if (document.readyState !== "loading") {
+        initClimbSimulator();
+    }
+</script>
