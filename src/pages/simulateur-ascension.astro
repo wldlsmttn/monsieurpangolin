@@ -33,12 +33,113 @@ const initialComparison = calculateProComparison(
 const initialShareText = buildShareText(defaultCol, initialResult, DEFAULT_POWER_WATTS);
 const formatFr = (n: number, digits = 1) => n.toFixed(digits).replace(".", ",");
 const formatIntFr = (n: number) => Math.round(n).toLocaleString("fr-FR");
+
+const pageTitle = `Simulateur d'ascension de cols vélo (W/kg) — ${SITE_CONFIG.title}`;
+const pageDescription =
+    "Simulateur d'ascension vélo gratuit : calculez votre temps de montée, vitesse et VAM en W/kg sur 8 cols mythiques (Alpe d'Huez, Ventoux, Tourmalet, Galibier).";
+const siteBase = (Astro.site ? Astro.site.toString() : SITE_CONFIG.site).replace(/\/$/, "");
+const pageUrl = `${siteBase}/simulateur-ascension`;
+
+const faqItems = [
+    {
+        question: "Comment fonctionne ce simulateur d'ascension vélo ?",
+        answer: "Le simulateur résout numériquement l'équation d'équilibre des puissances à la roue en montée : il combine la gravité (masse du cycliste et du vélo sur la pente moyenne), la résistance au roulement (Crr = 0,004), la traînée aérodynamique en altitude (ρ = 1,15 kg/m³, CdA = 0,32 m²) et 3 % de pertes de transmission.",
+    },
+    {
+        question: "Quel rapport W/kg faut-il pour monter l'Alpe d'Huez ou le Mont Ventoux ?",
+        answer: "À 3,0 W/kg, un cycliste de 72 kg met environ 1h11 sur l'Alpe d'Huez et 1h50 sur le Mont Ventoux par Bédoin. À 4,0 W/kg, le temps passe autour de 55 minutes à l'Alpe d'Huez et 1h25 au Ventoux. Les meilleurs professionnels dépassent 6,0 W/kg pour descendre sous les 38 minutes à l'Alpe d'Huez.",
+    },
+    {
+        question: "Qu'est-ce que la VAM en cyclisme ?",
+        answer: "La VAM (Vitesse Ascensionnelle Moyenne) mesure le dénivelé positif grimpé en une heure, exprimé en mètres par heure (m/h). Elle permet de comparer ses performances sur des cols différents : autour de 800 à 1 000 m/h pour un cyclosportif régulier, 1 200 m/h pour un très bon grimpeur, et plus de 1 600 m/h chez les professionnels.",
+    },
+    {
+        question: "Pourquoi le poids total (cycliste + vélo) compte-t-il autant en côte ?",
+        answer: "Sur une pente de 7 % à 8 %, plus de 85 % de la puissance développée sert à vaincre la gravité. C'est pourquoi le rapport poids/puissance en watts par kilogramme (W/kg) reste le meilleur indicateur pour estimer son temps d'ascension sur le Tourmalet, le Galibier, le Stelvio, le Puy de Dôme, le Col de la Loze ou Hautacam.",
+    },
+];
+
+const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebApplication",
+            "@id": `${pageUrl}#app`,
+            name: "Simulateur d'ascension de cols cyclistes (W/kg)",
+            alternateName: "Calculateur de temps d'ascension vélo",
+            url: pageUrl,
+            description: pageDescription,
+            inLanguage: "fr-FR",
+            applicationCategory: "SportsApplication",
+            operatingSystem: "All",
+            isAccessibleForFree: true,
+            offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "EUR",
+            },
+            author: {
+                "@type": "Person",
+                name: SITE_CONFIG.author,
+                url: `${siteBase}/a-propos`,
+            },
+            featureList: [
+                "Calcul du temps d'ascension sur 8 cols mythiques (Alpe d'Huez, Mont Ventoux, Tourmalet, Galibier, Stelvio, Puy de Dôme, Col de la Loze, Hautacam)",
+                "Saisie synchronisée en watts ou en W/kg",
+                "Calcul de la vitesse moyenne et de la VAM (m/h)",
+                "Comparaison en temps réel avec les temps de référence professionnels",
+            ],
+        },
+        {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+                {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Accueil",
+                    item: `${siteBase}/`,
+                },
+                {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Projets",
+                    item: `${siteBase}/projets`,
+                },
+                {
+                    "@type": "ListItem",
+                    position: 3,
+                    name: "Simulateur d'ascension",
+                    item: pageUrl,
+                },
+            ],
+        },
+        {
+            "@type": "FAQPage",
+            mainEntity: faqItems.map((item) => ({
+                "@type": "Question",
+                name: item.question,
+                acceptedAnswer: {
+                    "@type": "Answer",
+                    text: item.answer,
+                },
+            })),
+        },
+    ],
+};
 ---
 
 <Layout
-    title={`SIMULATEUR D'ASCENSION // ${SITE_CONFIG.title}`}
-    description="Estimez votre temps d'ascension sur 8 cols cyclistes mythiques (Alpe d'Huez, Mont Ventoux, Tourmalet, Galibier, Stelvio…) selon votre poids et votre puissance en watts ou W/kg."
+    title={pageTitle}
+    description={pageDescription}
 >
+    <Fragment slot="head">
+        <meta
+            name="keywords"
+            content="simulateur d'ascension, simulateur ascension vélo, calculateur temps montée col, calculateur W/kg, VAM cyclisme, temps Alpe d'Huez watts, temps Mont Ventoux W/kg, Tourmalet, Galibier, Stelvio"
+        />
+        <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    </Fragment>
+
     <div
         id="climb-simulator"
         class="max-w-6xl mx-auto w-full pt-2 sm:pt-4 md:pt-8 pb-16 sm:pb-20"
@@ -57,13 +158,25 @@ const formatIntFr = (n: number) => Math.round(n).toLocaleString("fr-FR");
             </span>
         </div>
 
+        <!-- Subtle Breadcrumb -->
+        <nav
+            aria-label="Fil d'Ariane"
+            class="mb-4 sm:mb-5 flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-secondary-text/75 dark:text-zinc-400"
+        >
+            <a href="/" class="hover:text-primary-text transition-colors">Accueil</a>
+            <span aria-hidden="true" class="opacity-40">/</span>
+            <a href="/projets" class="hover:text-primary-text transition-colors">Projets</a>
+            <span aria-hidden="true" class="opacity-40">/</span>
+            <span class="text-primary-text" aria-current="page">Simulateur d'ascension</span>
+        </nav>
+
         <!-- Editorial Left-Right Header -->
         <header class="mb-8 sm:mb-10 md:mb-12 pb-5 border-b border-black/5 dark:border-white/5 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
             <div class="shrink-0">
                 <div class="flex items-center gap-2 mb-2 sm:mb-2.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-black/40 dark:bg-white/40"></span>
                     <span class="font-mono text-[10px] sm:text-xs uppercase tracking-widest text-secondary-text">
-                        Outil cyclisme · W/kg
+                        Outil cyclisme · W/kg & VAM
                     </span>
                 </div>
                 <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-normal leading-tight tracking-tight text-primary-text">
@@ -72,10 +185,10 @@ const formatIntFr = (n: number) => Math.round(n).toLocaleString("fr-FR");
             </div>
             <div class="max-w-md md:text-right flex flex-col md:items-end gap-2 pb-0.5">
                 <p class="text-[13px] sm:text-sm font-light leading-relaxed text-secondary-text dark:text-gray-400">
-                    Estimez votre temps de montée sur 8 cols mythiques selon votre rapport poids/puissance et comparez-vous aux références pro.
+                    Calculez votre temps de montée, vitesse moyenne et VAM sur 8 cols mythiques selon votre poids et votre puissance en watts ou W/kg.
                 </p>
                 <div class="text-[10px] sm:text-[11px] font-mono text-secondary-text/70 dark:text-zinc-400 uppercase tracking-widest">
-                    // {cols.length} COLS MYTHIQUES · CALCUL PHYSIQUE
+                    // {cols.length} COLS MYTHIQUES · MODÈLE PHYSIQUE
                 </div>
             </div>
         </header>
@@ -555,6 +668,42 @@ const formatIntFr = (n: number) => Math.round(n).toLocaleString("fr-FR");
                 </div>
             </section>
         </div>
+
+        <!-- Editorial FAQ Section (aligned with FAQPage JSON-LD for Google SEO) -->
+        <section
+            aria-labelledby="section-faq-heading"
+            class="mt-14 sm:mt-16 pt-8 sm:pt-10 border-t border-black/5 dark:border-white/10"
+        >
+            <div class="flex items-baseline justify-between gap-4 mb-5 pb-2 border-b border-black/5 dark:border-white/10">
+                <h2 id="section-faq-heading" class="text-base sm:text-lg font-medium tracking-tight text-primary-text">
+                    Questions fréquentes sur le simulateur d'ascension
+                </h2>
+                <span class="font-mono text-[11px] text-secondary-text/70 tabular-nums uppercase tracking-widest">
+                    FAQ · W/KG & VAM
+                </span>
+            </div>
+
+            <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                {
+                    faqItems.map((item) => (
+                        <details class="group py-4">
+                            <summary class="cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-[15px] font-medium text-primary-text hover:opacity-80 transition-opacity select-none">
+                                <span>{item.question}</span>
+                                <span
+                                    aria-hidden="true"
+                                    class="shrink-0 font-mono text-base leading-none text-secondary-text transition-transform duration-200 group-open:rotate-45"
+                                >
+                                    +
+                                </span>
+                            </summary>
+                            <p class="mt-2.5 pr-6 text-[13px] sm:text-sm font-light leading-relaxed text-secondary-text dark:text-zinc-300 max-w-3xl">
+                                {item.answer}
+                            </p>
+                        </details>
+                    ))
+                }
+            </div>
+        </section>
     </div>
 </Layout>
 

@@ -47,10 +47,39 @@ type Props =
 
 const { page } = Astro.props;
 
+const siteOrigin = new URL(SITE_CONFIG.site).origin;
+
+function isInternalUrl(href?: string) {
+    if (!href) return false;
+    try {
+        return new URL(href).origin === siteOrigin;
+    } catch {
+        return href.startsWith('/');
+    }
+}
+
+function getProjectHref(entry: ProjectEntry['data']) {
+    const raw = entry.url || entry.github;
+    if (!raw) return undefined;
+    if (isInternalUrl(raw)) {
+        try {
+            const parsed = new URL(raw);
+            return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        } catch {
+            return raw;
+        }
+    }
+    return raw;
+}
+
 function getProjectSubtitle(entry: ProjectEntry['data']) {
     if (entry.url) {
         try {
-            return new URL(entry.url).hostname;
+            const parsed = new URL(entry.url);
+            if (parsed.origin === siteOrigin && parsed.pathname !== '/') {
+                return `${parsed.hostname}${parsed.pathname.replace(/\/$/, '')}`;
+            }
+            return parsed.hostname;
         } catch {
             return entry.url.replace(/^https?:\/\//, '');
         }
@@ -143,9 +172,9 @@ function getProjectSubtitle(entry: ProjectEntry['data']) {
                                     {/* Stretched main link for the entire card */}
                                     {(entry.data.url || entry.data.github) && (
                                         <a
-                                            href={entry.data.url || entry.data.github}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                            href={getProjectHref(entry.data)}
+                                            target={isInternalUrl(entry.data.url || entry.data.github) ? undefined : "_blank"}
+                                            rel={isInternalUrl(entry.data.url || entry.data.github) ? undefined : "noopener noreferrer"}
                                             class="absolute inset-0 z-20 cursor-pointer rounded-xl"
                                             aria-label={`Ouvrir ${entry.data.title}`}
                                         />
