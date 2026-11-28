@@ -10,12 +10,118 @@ import {
 import DecryptedText from "@/components/ui/DecryptedText";
 import CursorGlow from "@/components/ui/CursorGlow";
 import HarmonicSystemSVG from "@/components/ui/HarmonicSystemSVG.astro";
+
+const siteBase = (Astro.site ? Astro.site.toString() : SITE_CONFIG.site).replace(/\/$/, "");
+const homeTitle = "Monsieur Pangolin — Cyclisme, course à pied, triathlon & Maison Pangolin";
+const homeDescription =
+    aboutFrontmatter.description ||
+    "Passionné de cyclisme, course à pied et triathlon. L'aventure de Monsieur Pangolin et de mon média Maison Pangolin (Journal Pangolin et Pangolin Club).";
+
+const eeatStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebSite",
+            "@id": `${siteBase}/#website`,
+            url: `${siteBase}/`,
+            name: SITE_CONFIG.title,
+            description: homeDescription,
+            inLanguage: "fr-FR",
+            publisher: {
+                "@id": `${siteBase}/#maison-pangolin`,
+            },
+            author: {
+                "@id": `${siteBase}/#person`,
+            },
+            potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                    "@type": "EntryPoint",
+                    urlTemplate: `${siteBase}/recherche?q={search_term_string}`,
+                },
+                "query-input": "required name=search_term_string",
+            },
+        },
+        {
+            "@type": "ProfilePage",
+            "@id": `${siteBase}/#profilepage`,
+            url: `${siteBase}/`,
+            name: homeTitle,
+            inLanguage: "fr-FR",
+            isPartOf: {
+                "@id": `${siteBase}/#website`,
+            },
+            mainEntity: {
+                "@id": `${siteBase}/#person`,
+            },
+        },
+        {
+            "@type": "Person",
+            "@id": `${siteBase}/#person`,
+            name: SITE_CONFIG.author,
+            url: `${siteBase}/`,
+            description:
+                "Passionné de sports d'endurance (cyclisme, course à pied, triathlon) et fondateur du média indépendant Maison Pangolin (Journal Pangolin et Pangolin Club).",
+            jobTitle: "Fondateur de Maison Pangolin",
+            knowsAbout: [
+                "Cyclisme",
+                "Course à pied",
+                "Triathlon",
+                "Sports d'endurance",
+                "Entraînement cyclisme et puissance (W/kg)",
+                "Média indépendant",
+            ],
+            worksFor: {
+                "@id": `${siteBase}/#maison-pangolin`,
+            },
+            sameAs: [
+                "https://journalpangolin.com",
+                "https://pangolinclub.fr",
+                "https://github.com/wldlsmttn",
+            ],
+        },
+        {
+            "@type": "Organization",
+            "@id": `${siteBase}/#maison-pangolin`,
+            name: "Maison Pangolin",
+            url: `${siteBase}/`,
+            description:
+                "Média indépendant dédié aux sports d'endurance regroupant Journal Pangolin et Pangolin Club.",
+            founder: {
+                "@id": `${siteBase}/#person`,
+            },
+            sameAs: [
+                "https://journalpangolin.com",
+                "https://pangolinclub.fr",
+            ],
+            brand: [
+                {
+                    "@type": "Brand",
+                    name: "Journal Pangolin",
+                    url: "https://journalpangolin.com",
+                },
+                {
+                    "@type": "Brand",
+                    name: "Pangolin Club",
+                    url: "https://pangolinclub.fr",
+                },
+            ],
+        },
+    ],
+};
 ---
 
 <Layout
-    title={`ACCUEIL // ${SITE_CONFIG.title}`}
-    description={SITE_CONFIG.description}
+    title={homeTitle}
+    description={homeDescription}
 >
+    <Fragment slot="head">
+        <link rel="me" href="https://journalpangolin.com" />
+        <link rel="me" href="https://pangolinclub.fr" />
+        <link rel="me" href="https://github.com/wldlsmttn" />
+        <script type="application/ld+json" set:html={JSON.stringify(eeatStructuredData)} />
+    </Fragment>
+
     <!-- Cursor Glow (Desktop only: mobile has no cursor) -->
     <CursorGlow
         client:media="(min-width: 768px)"

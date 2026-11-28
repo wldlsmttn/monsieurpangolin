@@ -106,8 +106,9 @@ const {
                         description: description,
                         author: {
                             "@type": "Person",
+                            "@id": `${(Astro.site ? Astro.site.toString() : SITE_CONFIG.site).replace(/\/$/, "")}/#person`,
                             name: authorName || SITE_CONFIG.author,
-                            url: `${Astro.site || SITE_CONFIG.site}/a-propos`
+                            url: `${(Astro.site ? Astro.site.toString() : SITE_CONFIG.site).replace(/\/$/, "")}/`
                         },
                         datePublished: publishDate.toISOString(),
                         dateModified: (modifiedDate || publishDate).toISOString(),

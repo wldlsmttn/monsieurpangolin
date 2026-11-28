@@ -21,3 +21,9 @@ Maison Pangolin réunit aujourd'hui deux projets :
 - **[Galerie](/galerie)** : mes photos.
 - **[Projets](/projets)** : mes sites et outils, dont le [simulateur d'ascension](/simulateur-ascension).
 - **[Sélection](/selection)** : le matériel que j'utilise et les livres que j'ai lus.
+
+## Transparence & contact
+
+Tout ce que je partage ici repose sur ma propre pratique et mon matériel. Les liens affiliés dans la [sélection](/selection) sont toujours signalés clairement et n'influencent jamais mes avis.
+
+Pour me suivre ou échanger : [GitHub](https://github.com/wldlsmttn) · [Journal Pangolin](https://journalpangolin.com) · [Pangolin Club](https://pangolinclub.fr).

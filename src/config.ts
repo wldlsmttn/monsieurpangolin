@@ -31,7 +31,7 @@ export const SITE_CONFIG = {
     footer: {
         social: [
             { text: "Projets", href: "/projets" },
-            { text: "À propos", href: "/a-propos" }
+            { text: "Simulateur", href: "/simulateur-ascension" }
         ],
         copyright: "Monsieur Pangolin. Thème : Growing Galaxy."
     },

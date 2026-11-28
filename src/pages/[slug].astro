@@ -13,7 +13,9 @@ import MDXImage from "@/components/blog/MDXImage.astro";
 import "katex/dist/katex.min.css";
 
 export async function getStaticPaths() {
-    const pages = await getCollection("pages");
+    const pages = (await getCollection("pages")).filter(
+        (page: CollectionEntry<"pages">) => page.id !== "a-propos",
+    );
     const fs = await import('node:fs/promises');
     const path = await import('node:path');
 

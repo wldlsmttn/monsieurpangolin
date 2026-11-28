@@ -55,6 +55,14 @@
   to = "/recherche"
   status = 301
 [[redirects]]
+  from = "/a-propos/*"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/a-propos"
+  to = "/"
+  status = 301
+[[redirects]]
   from = "/about"
-  to = "/a-propos"
+  to = "/"
   status = 301
