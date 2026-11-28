@@ -16,6 +16,7 @@ export async function GET() {
 - [Galerie](${site}/galerie)
 - [Courses](${site}/courses)
 - [Projets](${site}/projets)
+- [Simulateur d'ascension](${site}/simulateur-ascension)
 - [Ma sélection](${site}/selection)
 - [À propos](${site}/a-propos)
 

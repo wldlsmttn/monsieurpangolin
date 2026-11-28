@@ -125,8 +125,16 @@ const {
     content="website"
 />
 <meta
+    property="og:locale"
+    content="fr_FR"
+/>
+<meta
+    property="og:site_name"
+    content={SITE_CONFIG.title}
+/>
+<meta
     property="og:url"
-    content={Astro.url}
+    content={canonicalURL}
 />
 <meta
     property="og:title"
@@ -140,7 +148,7 @@ const {
     property="og:image"
     content={new URL(
         image,
-        Astro.url,
+        Astro.site || SITE_CONFIG.site,
     )}
 />
 
@@ -151,7 +159,7 @@ const {
 />
 <meta
     property="twitter:url"
-    content={Astro.url}
+    content={canonicalURL}
 />
 <meta
     property="twitter:title"
@@ -165,7 +173,7 @@ const {
     property="twitter:image"
     content={new URL(
         image,
-        Astro.url,
+        Astro.site || SITE_CONFIG.site,
     )}
 />
 
