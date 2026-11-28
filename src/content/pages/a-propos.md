@@ -26,4 +26,4 @@ Maison Pangolin réunit aujourd'hui deux projets :
 
 Tout ce que je partage ici repose sur ma propre pratique et mon matériel. Les liens affiliés dans la [sélection](/selection) sont toujours signalés clairement et n'influencent jamais mes avis.
 
-Pour me suivre ou échanger : [GitHub](https://github.com/wldlsmttn) · [Journal Pangolin](https://journalpangolin.com) · [Pangolin Club](https://pangolinclub.fr).
+Pour me suivre : [Journal Pangolin](https://journalpangolin.com) · [Pangolin Club](https://pangolinclub.fr).
