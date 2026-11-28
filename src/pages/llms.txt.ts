@@ -18,7 +18,6 @@ export async function GET() {
 - [Projets](${site}/projets)
 - [Simulateur d'ascension](${site}/simulateur-ascension)
 - [Ma sélection](${site}/selection)
-- [À propos](${site}/a-propos)
 
 ## LLM & AI Services
 
